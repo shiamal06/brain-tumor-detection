@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NeuroScan AI &bull; Clinical Brain Tumor Detection & Diagnostic Workstation</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+    
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #061711; }
+    ::-webkit-scrollbar-thumb { background: #164e3b; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #059669; }
+
+    .dicom-tag {
+      position: absolute;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      line-height: 1.25;
+      color: #6ee7b7;
+      text-shadow: 1px 1px 2px #000;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    @media print {
+      body { background: #ffffff !important; color: #0f172a !important; }
+      #step-patient-intake, #step-workstation { display: none !important; }
+      #report-modal {
+        position: static !important;
+        display: block !important;
+        background: transparent !important;
+        padding: 0 !important;
+      }
+      #report-modal > div {
+        max-width: 100% !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      #report-modal .text-white, #report-modal .text-emerald-200, #report-modal .text-emerald-300 {
+        color: #0f172a !important;
+      }
+      #report-modal .bg-\[\#05140e\], #report-modal .bg-\[\#0a2319\] {
+        background: #f8fafc !important;
+      }
+      #btn-close-modal, #btn-print-report { display: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-[#05140e] text-slate-100 min-h-screen flex flex-col antialiased selection:bg-emerald-600 selection:text-white">
+
+  <!-- ======================================================== -->
+  <!-- STEP 1: PATIENT REGISTRATION INTAKE (SHOWN FIRST)       -->
+  <!-- ======================================================== -->
+  <div id="step-patient-intake" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-b from-[#061c14] via-[#05140e] to-[#030d09]">
+    <div class="max-w-xl w-full bg-[#0a2319] border border-emerald-800/60 rounded-2xl p-6 sm:p-8 shadow-2xl shadow-emerald-950/80 space-y-6">
+      
+      <!-- Hospital / Workstation Branding -->
+      <div class="text-center space-y-2 border-b border-emerald-900/60 pb-5">
+        <div class="w-12 h-12 mx-auto rounded-xl bg-emerald-900/40 border border-emerald-500/50 flex items-center justify-center text-emerald-400 font-bold text-xl shadow-lg shadow-emerald-900/30">
+          <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+          </svg>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-bold text-white tracking-tight">NeuroScan Diagnostic System</h1>
+        <p class="text-xs text-emerald-300/80">Step 1: Patient Admission & Study Registration</p>
+      </div>
+
+      <!-- Registration Form -->
+      <form id="form-patient" class="space-y-4">
+        
+        <!-- Patient Name -->
+        <div class="space-y-1.5">
+          <label class="text-xs font-semibold text-emerald-200 uppercase tracking-wider block">
+            Patient Full Name <span class="text-emerald-400">*</span>
+          </label>
+          <input type="text" id="inp-patient-name" required placeholder="e.g. John Doe / Sarah Williams" 
+            class="w-full bg-[#061711] border border-emerald-800/80 focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400 rounded-lg px-3.5 py-2.5 text-sm text-white placeholder-emerald-900/80 outline-none transition font-medium">
+        </div>
+
+        <!-- Age & Gender Grid -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="space-y-1.5">
+            <label class="text-xs font-semibold text-emerald-200 uppercase tracking-wider block">
+              Patient Age <span class="text-emerald-400">*</span>
+            </label>
+            <input type="number" id="inp-patient-age" min="1" max="120" value="52" required
+              class="w-full bg-[#061711] border border-emerald-800/80 focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400 rounded-lg px-3.5 py-2.5 text-sm text-white outline-none transition font-mono">
+          </div>
+          <div class="space-y-1.5">
+            <label class="text-xs font-semibold text-emerald-200 uppercase tracking-wider block">
+              Gender <span class="text-emerald-400">*</span>
+            </label>
+            <select id="inp-patient-gender" class="w-full bg-[#061711] border border-emerald-800/80 focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400 rounded-lg px-3 py-2.5 text-sm text-white outline-none transition">
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- MRN / Patient ID & Scan Modality -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="space-y-1.5">
+            <label class="text-xs font-semibold text-emerald-200 uppercase tracking-wider block">
+              Patient ID / MRN
+            </label>
+            <input type="text" id="inp-patient-id" value="MRN-84920" 
+              class="w-full bg-[#061711] border border-emerald-800/80 focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400 rounded-lg px-3.5 py-2.5 text-sm text-emerald-300 outline-none transition font-mono">
+          </div>
+          <div class="space-y-1.5">
+            <label class="text-xs font-semibold text-emerald-200 uppercase tracking-wider block">
+              Scan Sequence
+            </label>
+            <select id="inp-scan-type" class="w-full bg-[#061711] border border-emerald-800/80 focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400 rounded-lg px-3 py-2.5 text-sm text-white outline-none transition">
+              <option value="Axial T1+C (Gadolinium)">Axial T1+C (Gadolinium)</option>
+              <option value="Axial T2-FLAIR">Axial T2-FLAIR</option>
+              <option value="T2 Weighted Axial">T2 Weighted Axial</option>
+              <option value="Routine Brain MRI Screening">Routine Screening</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Attending Radiologist / Notes -->
+        <div class="space-y-1.5">
+          <label class="text-xs font-semibold text-emerald-200 uppercase tracking-wider block">
+            Referring Physician / Radiologist
+          </label>
+          <input type="text" id="inp-doctor-name" value="Dr. A. Sharma, MD (Neuroradiology)" 
+            class="w-full bg-[#061711] border border-emerald-800/80 focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400 rounded-lg px-3.5 py-2.5 text-sm text-white outline-none transition">
+        </div>
+
+        <!-- Submit Button -->
+        <div class="pt-3">
+          <button type="submit" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm tracking-wide shadow-lg shadow-emerald-700/30 transition flex items-center justify-center gap-2">
+            <span>Proceed to Brain MRI Scan & Analysis</span>
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+            </svg>
+          </button>
+        </div>
+      </form>
+
+      <!-- Quick Demo Fill -->
+      <div class="text-center pt-2 border-t border-emerald-900/60">
+        <button id="btn-quick-fill" type="button" class="text-xs text-emerald-400 hover:text-emerald-300 underline font-medium">
+          Quick Demo: Auto-fill sample patient info
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- STEP 2: WORKSTATION & SCAN DIAGNOSIS (GREEN THEME)       -->
+  <!-- ======================================================== -->
+  <div id="step-workstation" class="min-h-screen flex flex-col hidden bg-[#05140e]">
+    
+    <!-- Top Clinical Bar -->
+    <header class="bg-[#082017] border-b border-emerald-900/80 px-4 py-2.5 flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded bg-emerald-900/50 border border-emerald-500/50 flex items-center justify-center text-emerald-300 font-bold text-sm">
+          NS
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="font-bold text-sm text-white">NeuroScan Workstation</span>
+            <span id="engine-mode-badge" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950/70 text-amber-300 border border-amber-700/70 font-mono">Demo Mode</span>
+          </div>
+          <p class="text-[11px] text-emerald-400/80">Brain MRI Screening &bull; Grad-CAM Visualization</p>
+        </div>
+      </div>
+
+      <!-- Current Patient Meta in Header -->
+      <div class="hidden md:flex items-center gap-6 text-xs border-x border-emerald-900/80 px-6 font-mono">
+        <div>
+          <span class="text-emerald-500 text-[10px] block">PATIENT NAME</span>
+          <span id="nav-patient-name" class="text-white font-bold">JOHN DOE</span>
+        </div>
+        <div>
+          <span class="text-emerald-500 text-[10px] block">AGE &bull; GENDER</span>
+          <span id="nav-patient-meta" class="text-emerald-200">52Y &bull; M</span>
+        </div>
+        <div>
+          <span class="text-emerald-500 text-[10px] block">MRN ID</span>
+          <span id="nav-patient-id" class="text-emerald-300">MRN-84920</span>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="flex items-center gap-2">
+        <button id="btn-edit-patient" class="text-xs px-3 py-1.5 rounded bg-[#0b2b1f] hover:bg-[#103a2a] text-emerald-300 border border-emerald-800/80 transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+          Switch Patient
+        </button>
+        <button id="btn-open-report" class="text-xs px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition flex items-center gap-1.5 shadow-sm">
+          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          Export Report
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace Container -->
+    <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+      
+      <!-- LEFT SIDEBAR: Scan Upload & Presets -->
+      <aside class="w-full lg:w-80 bg-[#071912] border-r border-emerald-900/80 flex flex-col shrink-0">
+        
+        <!-- Upload Section -->
+        <div class="p-3.5 border-b border-emerald-900/80 space-y-2">
+          <div class="text-[11px] font-bold text-emerald-300 uppercase tracking-wider flex items-center justify-between">
+            <span>Upload Patient MRI Scan</span>
+            <span class="text-[10px] text-emerald-500">JPG / PNG / Camera</span>
+          </div>
+
+          <div id="drop-zone" class="border border-dashed border-emerald-700 hover:border-emerald-400 rounded-xl p-3 text-center cursor-pointer transition bg-[#05140e] hover:bg-[#0a2319] group">
+            <input type="file" id="file-input" accept="image/*" class="hidden">
+            <div class="flex items-center justify-center gap-2.5 text-emerald-400 group-hover:text-emerald-200">
+              <svg class="w-6 h-6 text-emerald-500 group-hover:text-emerald-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+              </svg>
+              <div class="text-left">
+                <p class="text-xs font-bold text-white">Select or Snap MRI Scan</p>
+                <p class="text-[10px] text-emerald-400/80">From phone camera or computer</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Clinical Scan Presets -->
+        <div class="p-3.5 flex-1 overflow-y-auto space-y-2">
+          <div class="text-[11px] font-bold text-emerald-300 uppercase tracking-wider flex items-center justify-between">
+            <span>Pre-loaded Scans</span>
+            <span class="text-[10px] text-emerald-500">Click to run</span>
+          </div>
+
+          <!-- Case 1: Glioma -->
+          <button data-scan="scan1" class="scan-preset-btn w-full p-2.5 rounded-lg bg-[#0a261b] hover:bg-[#0e3324] border border-emerald-500/70 text-left transition space-y-1 block">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-white">Case 1 &bull; Frontal Glioma</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-red-950 text-red-300 border border-red-800 font-mono font-bold">TUMOR</span>
+            </div>
+            <p class="text-[11px] text-emerald-200/90 truncate">Right Frontal Lobe Contrast Enhancing Mass</p>
+            <div class="flex items-center justify-between text-[10px] text-emerald-400 font-mono">
+              <span>Axial T1+C</span>
+              <span class="text-red-400 font-bold">Conf: 99.8%</span>
+            </div>
+          </button>
+
+          <!-- Case 2: Meningioma -->
+          <button data-scan="scan2" class="scan-preset-btn w-full p-2.5 rounded-lg bg-[#082017] hover:bg-[#0e3324] border border-emerald-900/80 text-left transition space-y-1 block">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-200">Case 2 &bull; Parietal Mass</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-red-950 text-red-300 border border-red-800 font-mono font-bold">TUMOR</span>
+            </div>
+            <p class="text-[11px] text-emerald-300/80 truncate">Left Parietal Convexity Neoplasm</p>
+            <div class="flex items-center justify-between text-[10px] text-emerald-400 font-mono">
+              <span>Axial T1+C</span>
+              <span class="text-red-400 font-bold">Conf: 99.4%</span>
+            </div>
+          </button>
+
+          <!-- Case 3: Sellar Mass -->
+          <button data-scan="scan3" class="scan-preset-btn w-full p-2.5 rounded-lg bg-[#082017] hover:bg-[#0e3324] border border-emerald-900/80 text-left transition space-y-1 block">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-200">Case 3 &bull; Pituitary Base</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-red-950 text-red-300 border border-red-800 font-mono font-bold">TUMOR</span>
+            </div>
+            <p class="text-[11px] text-emerald-300/80 truncate">Central Sellar Pituitary Macroadenoma</p>
+            <div class="flex items-center justify-between text-[10px] text-emerald-400 font-mono">
+              <span>Coronal / Axial</span>
+              <span class="text-red-400 font-bold">Conf: 98.9%</span>
+            </div>
+          </button>
+
+          <!-- Case 4: Normal -->
+          <button data-scan="scan4" class="scan-preset-btn w-full p-2.5 rounded-lg bg-[#082017] hover:bg-[#0e3324] border border-emerald-900/80 text-left transition space-y-1 block">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-200">Case 4 &bull; Normal Brain</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700 font-mono font-bold">CLEAN</span>
+            </div>
+            <p class="text-[11px] text-emerald-300/80 truncate">Healthy Symmetric Cerebral Cortex</p>
+            <div class="flex items-center justify-between text-[10px] text-emerald-400 font-mono">
+              <span>Axial T1</span>
+              <span class="text-emerald-400 font-bold">No Tumor: 98.6%</span>
+            </div>
+          </button>
+        </div>
+
+        <!-- Controls -->
+        <div class="p-3.5 border-t border-emerald-900/80 bg-[#05140e] space-y-3">
+          <div class="text-[11px] font-bold text-emerald-300 uppercase tracking-wider">Heatmap Display Controls</div>
+          
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span class="text-emerald-400 text-[11px]">Grad-CAM Overlay Blend</span>
+              <span id="lbl-alpha" class="font-mono text-emerald-300 font-bold text-[11px]">40%</span>
+            </div>
+            <input type="range" id="slider-alpha" min="0" max="100" value="40" class="w-full accent-emerald-500 cursor-pointer h-1.5 bg-[#092318] rounded">
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span class="text-emerald-400 text-[11px]">Activation Threshold</span>
+              <span id="lbl-thresh" class="font-mono text-emerald-300 font-bold text-[11px]">0.20</span>
+            </div>
+            <input type="range" id="slider-threshold" min="0" max="80" value="20" class="w-full accent-emerald-500 cursor-pointer h-1.5 bg-[#092318] rounded">
+          </div>
+
+          <div class="space-y-1">
+            <label class="text-[11px] text-emerald-400">Color Palette</label>
+            <div class="grid grid-cols-3 gap-1.5 text-[11px]">
+              <button data-cmap="jet" class="cmap-btn py-1 rounded border bg-emerald-950 border-emerald-500 text-emerald-200 font-bold">JET</button>
+              <button data-cmap="hot" class="cmap-btn py-1 rounded border bg-[#082017] border-emerald-900 text-emerald-400 hover:text-white">HOT</button>
+              <button data-cmap="turbo" class="cmap-btn py-1 rounded border bg-[#082017] border-emerald-900 text-emerald-400 hover:text-white">TURBO</button>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- RIGHT MAIN: Scan Visualizer & Results -->
+      <main class="flex-1 flex flex-col p-4 lg:p-6 overflow-y-auto space-y-4">
+        
+        <!-- Status Banner -->
+        <div id="diagnostic-banner" class="rounded-xl p-4 border bg-red-950/40 border-red-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-start sm:items-center gap-3">
+            <div id="status-icon-box" class="w-11 h-11 rounded-lg bg-red-900/60 border border-red-600 flex items-center justify-center shrink-0">
+              <svg class="w-6 h-6 text-red-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+              </svg>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <span id="diagnostic-badge" class="px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider bg-red-900 text-red-100 border border-red-600 font-mono">
+                  TUMOR DETECTED
+                </span>
+                <span class="text-xs text-emerald-300 font-mono" id="diagnostic-location">Right Frontal Lobe</span>
+              </div>
+              <h2 id="diagnostic-title" class="text-base font-bold text-white mt-0.5">
+                Intracranial Mass Lesion Confirmed
+              </h2>
+              <p id="diagnostic-desc" class="text-xs text-emerald-200/90">
+                Focal hyperintensity localized via Grad-CAM saliency mapping on layer block5_conv3.
+              </p>
+            </div>
+          </div>
+
+          <div class="bg-[#092318] border border-emerald-800/80 rounded-lg px-4 py-2 shrink-0 sm:text-right">
+            <span class="text-[10px] text-emerald-400 uppercase font-mono tracking-wider block">Detection Confidence</span>
+            <span id="diagnostic-conf" class="text-2xl font-bold font-mono text-red-400">99.8%</span>
+            <span class="text-[10px] text-emerald-400/80 block">Decision Cutoff: &gt; 50%</span>
+          </div>
+        </div>
+
+        <!-- 3-Panel Viewport -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          
+          <!-- Panel 1: Original MRI -->
+          <div class="bg-[#082017] rounded-xl border border-emerald-900/80 p-3 flex flex-col">
+            <div class="flex items-center justify-between pb-2 mb-2 border-b border-emerald-900/60">
+              <span class="text-xs font-bold text-emerald-200">1. Original Brain MRI</span>
+              <span class="text-[10px] text-emerald-400 font-mono">224 &times; 224</span>
+            </div>
+            
+            <div class="aspect-square bg-black rounded-lg overflow-hidden relative flex items-center justify-center border border-emerald-950">
+              <div id="dicom-scan-tag" class="dicom-tag top-2 left-2">AXIAL T1+C<br>PATIENT MRI</div>
+              <div class="dicom-tag top-2 right-2 text-right">M: 224x224<br>NORM [0,1]</div>
+              <canvas id="canvas-original" width="224" height="224" class="w-full h-full object-contain"></canvas>
+            </div>
+            <p class="text-[11px] text-emerald-400/80 mt-2">Original normalized brain scan slice.</p>
+          </div>
+
+          <!-- Panel 2: Grad-CAM Heatmap -->
+          <div class="bg-[#082017] rounded-xl border border-emerald-900/80 p-3 flex flex-col">
+            <div class="flex items-center justify-between pb-2 mb-2 border-b border-emerald-900/60">
+              <span class="text-xs font-bold text-emerald-200">2. Grad-CAM Heatmap</span>
+              <span id="lbl-cmap-tag" class="text-[10px] text-emerald-300 font-mono">COLORMAP_JET</span>
+            </div>
+
+            <div class="aspect-square bg-black rounded-lg overflow-hidden relative flex items-center justify-center border border-emerald-950">
+              <div class="dicom-tag top-2 left-2">GRAD-CAM<br>SALIENCE MAP</div>
+              <div class="dicom-tag top-2 right-2 text-right">CONV LAYER<br>block5_conv3</div>
+              <canvas id="canvas-heatmap" width="224" height="224" class="w-full h-full object-contain"></canvas>
+            </div>
+            
+            <div class="flex items-center gap-2 mt-2 text-[10px] text-emerald-400 font-mono">
+              <span>Low</span>
+              <div class="h-2 flex-1 rounded bg-gradient-to-r from-blue-700 via-cyan-400 via-yellow-400 to-red-600"></div>
+              <span>Peak Activation</span>
+            </div>
+          </div>
+
+          <!-- Panel 3: Superimposed Blend -->
+          <div class="bg-[#082017] rounded-xl border border-emerald-600/60 p-3 flex flex-col shadow-lg shadow-emerald-950/50">
+            <div class="flex items-center justify-between pb-2 mb-2 border-b border-emerald-900/60">
+              <span class="text-xs font-bold text-emerald-200">3. Superimposed Blend</span>
+              <button id="btn-toggle-roi" class="text-[10px] px-2 py-0.5 rounded bg-[#0b2e21] text-emerald-300 hover:text-white border border-emerald-800">
+                Hide ROI Box
+              </button>
+            </div>
+
+            <div class="aspect-square bg-black rounded-lg overflow-hidden relative flex items-center justify-center border border-emerald-950">
+              <div id="dicom-blend-tag" class="dicom-tag top-2 left-2">FUSION BLEND<br>60% MRI / 40% MAP</div>
+              <div id="dicom-coord-tag" class="dicom-tag bottom-2 left-2">FOCUS: X:142 Y:88</div>
+              <canvas id="canvas-overlay" width="224" height="224" class="w-full h-full object-contain cursor-crosshair"></canvas>
+              
+              <!-- Crosshair indicator -->
+              <div id="crosshair-indicator" class="absolute hidden pointer-events-none border border-emerald-300 rounded-full w-7 h-7 -translate-x-1/2 -translate-y-1/2">
+                <div class="absolute inset-0 flex items-center justify-center">
+                  <div class="w-1.5 h-1.5 bg-emerald-400 rounded-full"></div>
+                </div>
+              </div>
+            </div>
+            <p class="text-[11px] text-emerald-400/80 mt-2">Hover or touch scan to inspect coordinates & salience.</p>
+          </div>
+
+        </div>
+
+        <!-- Quantitative Findings & Localization Grid -->
+        <div class="bg-[#082017] rounded-xl border border-emerald-900/80 p-4">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-200 mb-3 flex items-center gap-2">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+            Clinical Findings & Localization Details
+          </h3>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            <div class="bg-[#05140e] p-3 rounded-lg border border-emerald-900/80">
+              <span class="text-emerald-500 block text-[10px] uppercase font-mono">Anatomical Region</span>
+              <span id="stat-region" class="text-white font-bold text-sm mt-0.5 block">Right Frontal Lobe</span>
+              <span id="stat-hemisphere" class="text-emerald-400 text-[11px]">Hemisphere: Right</span>
+            </div>
+
+            <div class="bg-[#05140e] p-3 rounded-lg border border-emerald-900/80">
+              <span class="text-emerald-500 block text-[10px] uppercase font-mono">Centroid Focus</span>
+              <span id="stat-centroid" class="text-emerald-300 font-mono font-bold text-sm mt-0.5 block">X: 142, Y: 88</span>
+              <span class="text-emerald-400 text-[11px]">Peak Salience Point</span>
+            </div>
+
+            <div class="bg-[#05140e] p-3 rounded-lg border border-emerald-900/80">
+              <span class="text-emerald-500 block text-[10px] uppercase font-mono">Estimated Area %</span>
+              <span id="stat-area" class="text-amber-400 font-mono font-bold text-sm mt-0.5 block">14.6% of Cranium</span>
+              <span id="stat-thresh-note" class="text-emerald-400 text-[11px]">Thresholded &gt; 0.20</span>
+            </div>
+
+            <div class="bg-[#05140e] p-3 rounded-lg border border-emerald-900/80">
+              <span class="text-emerald-500 block text-[10px] uppercase font-mono">Inference Latency</span>
+              <span id="stat-latency" class="text-emerald-400 font-mono font-bold text-sm mt-0.5 block">18.4 ms</span>
+              <span id="stat-engine-note" class="text-emerald-400 text-[11px]">Demo Simulation</span>
+            </div>
+          </div>
+          <p class="mt-3 text-[11px] text-amber-300/85 bg-amber-950/30 border border-amber-800/50 rounded-lg px-3 py-2">
+            <strong>Notice:</strong> For educational and research demonstration only. Do not use for real medical diagnosis.
+            <span id="engine-footer-detail">Running in browser demo mode — connect the Flask backend with a trained VGG16 model (<code class="font-mono">best_brain_tumor_vgg16.h5</code>) for live neural network inference.</span>
+          </p>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- MODAL: CLINICAL RADIOLOGY REPORT (GREEN STYLED)          -->
+  <!-- ======================================================== -->
+  <div id="report-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-[#0a2319] border border-emerald-700 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 my-8 relative">
+      <button id="btn-close-modal" class="absolute top-4 right-4 text-emerald-400 hover:text-white p-1 rounded-lg bg-[#05140e] transition">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+
+      <div class="border-b border-emerald-900/80 pb-3 flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-white tracking-wide">NEURORADIOLOGY DIAGNOSTIC REPORT</h2>
+          <p class="text-xs text-emerald-400">Automated Brain MRI Tumor Localization & Analysis</p>
+        </div>
+        <span class="text-xs font-mono px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800" id="rep-id-badge">
+          REF: MRN-84920
+        </span>
+      </div>
+
+      <!-- Patient & Exam Meta -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-[#05140e] p-3 rounded-lg border border-emerald-900/80 text-xs">
+        <div>
+          <span class="text-emerald-500 block text-[10px]">PATIENT:</span>
+          <span class="font-bold text-white" id="rep-patient-name">JOHN DOE</span>
+        </div>
+        <div>
+          <span class="text-emerald-500 block text-[10px]">AGE / GENDER:</span>
+          <span class="font-medium text-emerald-200" id="rep-patient-meta">52Y &bull; Male</span>
+        </div>
+        <div>
+          <span class="text-emerald-500 block text-[10px]">STUDY DATE:</span>
+          <span class="font-medium text-emerald-200" id="rep-date">2026-09-28</span>
+        </div>
+        <div>
+          <span class="text-emerald-500 block text-[10px]">PHYSICIAN:</span>
+          <span class="font-medium text-emerald-300" id="rep-physician">Dr. A. Sharma</span>
+        </div>
+      </div>
+
+      <!-- Impression Box -->
+      <div id="rep-impression-card" class="p-3.5 rounded-lg border bg-red-950/40 border-red-800 flex items-center justify-between">
+        <div>
+          <span id="rep-badge" class="text-[10px] font-bold font-mono px-2 py-0.5 rounded bg-red-900 text-red-200 uppercase">
+            FINDING: POSITIVE FOR MASS LESION
+          </span>
+          <h3 id="rep-impression-text" class="text-sm font-bold text-white mt-1">
+            Suspicious Enhancing Mass in Right Frontal Lobe
+          </h3>
+          <p class="text-xs text-emerald-200" id="rep-subtext">
+            Marked localized activation confirmed via Grad-CAM saliency extraction.
+          </p>
+        </div>
+        <div class="text-right">
+          <span class="text-[10px] text-emerald-400 block font-mono">CONFIDENCE</span>
+          <span class="text-2xl font-bold font-mono text-red-400" id="rep-conf-val">99.8%</span>
+        </div>
+      </div>
+
+      <!-- Image Evidence Grid -->
+      <div class="grid grid-cols-3 gap-3">
+        <div class="bg-black rounded border border-emerald-950 p-1 text-center">
+          <canvas id="canvas-rep-orig" width="160" height="160" class="w-full aspect-square object-contain"></canvas>
+          <span class="text-[10px] text-emerald-400 mt-1 block font-mono">Original MRI</span>
+        </div>
+        <div class="bg-black rounded border border-emerald-950 p-1 text-center">
+          <canvas id="canvas-rep-heat" width="160" height="160" class="w-full aspect-square object-contain"></canvas>
+          <span class="text-[10px] text-emerald-400 mt-1 block font-mono">Grad-CAM Salience</span>
+        </div>
+        <div class="bg-black rounded border border-emerald-950 p-1 text-center">
+          <canvas id="canvas-rep-over" width="160" height="160" class="w-full aspect-square object-contain"></canvas>
+          <span class="text-[10px] text-emerald-300 mt-1 block font-mono">Overlay Blend</span>
+        </div>
+      </div>
+
+      <!-- Narrative Findings -->
+      <div class="bg-[#05140e] p-3 rounded-lg border border-emerald-900/80 text-xs text-emerald-200 space-y-1.5 font-mono text-[11px]">
+        <p class="font-bold text-white">CLINICAL FINDINGS & CORRELATION:</p>
+        <p id="rep-findings-text">&bull; Focal space-occupying lesion localized in Right Frontal Lobe with centroid coordinates (142, 88).<br>&bull; Marked perilesional feature activation consistent with contrast enhancement and edema.<br>&bull; Model classification probability exceeds threshold with high diagnostic confidence.</p>
+        <p class="text-[10px] text-emerald-500 pt-1 font-sans">
+          Notice: This automated report is generated by deep learning decision support and must be clinically correlated by a certified medical specialist.
+        </p>
+      </div>
+
+      <div class="flex items-center justify-end gap-3 pt-2">
+        <button id="btn-print-report" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+          Print / Save PDF
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Workstation Javascript Logic -->
+  <script>
+    const patientData = {
+      name: 'John Doe',
+      age: 52,
+      gender: 'Male',
+      id: 'MRN-84920',
+      scanType: 'Axial T1+C (Gadolinium)',
+      doctor: 'Dr. A. Sharma, MD'
+    };
+
+    const app = {
+      isTumor: true,
+      confidence: 99.8,
+      location: 'Right Frontal Lobe',
+      centroid: { x: 142, y: 88 },
+      areaPercent: 14.6,
+      latency: 18.4,
+      alpha: 0.40,
+      threshold: 0.20,
+      colormap: 'jet',
+      showRoi: true,
+      currentScan: 'scan1',
+      rawImageData: null,
+      camMatrix: null,
+      rawCamMatrix: null,
+      uploadedFile: null,
+      radius: 26,
+      backendAvailable: false,
+      modelLoaded: false,
+      engineMode: 'browser_demo'
+    };
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (ch) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
+
+    function updateEngineBadge() {
+      const badge = document.getElementById('engine-mode-badge');
+      const note = document.getElementById('stat-engine-note');
+      const detail = document.getElementById('engine-footer-detail');
+      if (app.backendAvailable && app.modelLoaded) {
+        badge.className = 'text-[10px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500 font-mono';
+        badge.innerText = 'Live VGG16 AI';
+        note.innerText = 'VGG16 + Grad-CAM (Live)';
+        detail.innerHTML = 'Connected to Flask backend running trained VGG16 weights (<code class="font-mono">best_brain_tumor_vgg16.h5</code>).';
+      } else if (app.backendAvailable) {
+        badge.className = 'text-[10px] px-1.5 py-0.5 rounded bg-amber-950/70 text-amber-300 border border-amber-600 font-mono';
+        badge.innerText = 'Backend Demo (No Weights)';
+        note.innerText = 'Backend Heuristic Demo';
+        detail.innerHTML = 'Connected to Flask API, but <code class="font-mono">best_brain_tumor_vgg16.h5</code> was not found. Train via <code class="font-mono">train.py</code> to enable real VGG16 inference.';
+      } else {
+        badge.className = 'text-[10px] px-1.5 py-0.5 rounded bg-amber-950/70 text-amber-300 border border-amber-700/70 font-mono';
+        badge.innerText = 'Demo Mode';
+        note.innerText = 'Browser Demo Simulation';
+        detail.innerHTML = 'Running in standalone browser demo mode — start <code class="font-mono">python app.py</code> with a trained VGG16 model for live neural network inference.';
+      }
+    }
+
+    async function checkBackendHealth() {
+      if (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') {
+        app.backendAvailable = false;
+        app.modelLoaded = false;
+        updateEngineBadge();
+        return;
+      }
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 1800);
+        const res = await fetch('/api/health', { signal: controller.signal });
+        clearTimeout(timer);
+        if (res.ok) {
+          const data = await res.json();
+          app.backendAvailable = data.status === 'healthy';
+          app.modelLoaded = Boolean(data.model_loaded);
+        } else {
+          app.backendAvailable = false;
+          app.modelLoaded = false;
+        }
+      } catch (_) {
+        app.backendAvailable = false;
+        app.modelLoaded = false;
+      }
+      updateEngineBadge();
+    }
+
+    const PRESETS = {
+      scan1: {
+        isTumor: true,
+        confidence: 99.8,
+        location: 'Right Frontal Lobe',
+        centroid: { x: 146, y: 78 },
+        radius: 26,
+        areaPercent: 14.8,
+        latency: 18.2
+      },
+      scan2: {
+        isTumor: true,
+        confidence: 99.4,
+        location: 'Left Parietal Lobe',
+        centroid: { x: 76, y: 138 },
+        radius: 22,
+        areaPercent: 11.5,
+        latency: 19.1
+      },
+      scan3: {
+        isTumor: true,
+        confidence: 98.9,
+        location: 'Sellar / Pituitary Region',
+        centroid: { x: 112, y: 122 },
+        radius: 19,
+        areaPercent: 8.9,
+        latency: 17.6
+      },
+      scan4: {
+        isTumor: false,
+        confidence: 98.6,
+        location: 'Normal Parenchyma & Ventricles',
+        centroid: { x: 112, y: 112 },
+        radius: 0,
+        areaPercent: 0.0,
+        latency: 16.9
+      }
+    };
+
+    // DOM Elements
+    const stepIntake = document.getElementById('step-patient-intake');
+    const stepWorkstation = document.getElementById('step-workstation');
+    const formPatient = document.getElementById('form-patient');
+
+    const canvasOrig = document.getElementById('canvas-original');
+    const canvasHeat = document.getElementById('canvas-heatmap');
+    const canvasOver = document.getElementById('canvas-overlay');
+    const ctxOrig = canvasOrig.getContext('2d');
+    const ctxHeat = canvasHeat.getContext('2d');
+    const ctxOver = canvasOver.getContext('2d');
+
+    const sliderAlpha = document.getElementById('slider-alpha');
+    const lblAlpha = document.getElementById('lbl-alpha');
+    const sliderThresh = document.getElementById('slider-threshold');
+    const lblThresh = document.getElementById('lbl-thresh');
+    const crosshair = document.getElementById('crosshair-indicator');
+    const coordTag = document.getElementById('dicom-coord-tag');
+
+    // Handle Patient Form Submission -> Transition to Step 2
+    formPatient.addEventListener('submit', (e) => {
+      e.preventDefault();
+      patientData.name = document.getElementById('inp-patient-name').value.trim() || 'John Doe';
+      patientData.age = document.getElementById('inp-patient-age').value || 52;
+      patientData.gender = document.getElementById('inp-patient-gender').value || 'Male';
+      patientData.id = document.getElementById('inp-patient-id').value.trim() || 'MRN-84920';
+      patientData.scanType = document.getElementById('inp-scan-type').value;
+      patientData.doctor = document.getElementById('inp-doctor-name').value.trim() || 'Dr. A. Sharma';
+
+      // Update Top Nav
+      document.getElementById('nav-patient-name').innerText = patientData.name.toUpperCase();
+      document.getElementById('nav-patient-meta').innerText = `${patientData.age}Y • ${patientData.gender[0]}`;
+      document.getElementById('nav-patient-id').innerText = patientData.id;
+      document.getElementById('dicom-scan-tag').innerHTML = `${escapeHtml(patientData.scanType.toUpperCase())}<br>PATIENT MRI`;
+
+      // Show Workstation
+      stepIntake.classList.add('hidden');
+      stepWorkstation.classList.remove('hidden');
+
+      checkBackendHealth();
+      loadScan('scan1');
+    });
+
+    // Quick fill button
+    document.getElementById('btn-quick-fill').addEventListener('click', () => {
+      document.getElementById('inp-patient-name').value = 'John Doe';
+      document.getElementById('inp-patient-age').value = 52;
+      document.getElementById('inp-patient-id').value = 'MRN-84920';
+      formPatient.dispatchEvent(new Event('submit'));
+    });
+
+    // Switch Patient back to Step 1
+    document.getElementById('btn-edit-patient').addEventListener('click', () => {
+      stepWorkstation.classList.add('hidden');
+      stepIntake.classList.remove('hidden');
+    });
+
+    // Colormap functions
+    function getJet(v) {
+      v = Math.max(0, Math.min(1, v));
+      let r = 0, g = 0, b = 0;
+      if (v < 0.125) b = 0.5 + 4 * v;
+      else if (v < 0.375) { g = 4 * (v - 0.125); b = 1; }
+      else if (v < 0.625) { r = 4 * (v - 0.375); g = 1; b = 1 - 4 * (v - 0.375); }
+      else if (v < 0.875) { r = 1; g = 1 - 4 * (v - 0.625); }
+      else r = 1 - 2 * (v - 0.875);
+      return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
+    }
+
+    function getHot(v) {
+      v = Math.max(0, Math.min(1, v));
+      return [
+        Math.round(Math.min(1, 3 * v) * 255),
+        Math.round(Math.min(1, Math.max(0, 3 * v - 1)) * 255),
+        Math.round(Math.min(1, Math.max(0, 3 * v - 2)) * 255)
+      ];
+    }
+
+    function getTurbo(x) {
+      x = Math.max(0, Math.min(1, x));
+      let r = 0.1357 + x * (4.61539 - x * (42.6603 - x * (132.131 - x * (152.55 - x * 65.386))));
+      let g = 0.0914 + x * (2.19419 + x * (4.87492 - x * (14.2346 - x * (4.45825 - x * 6.9377))));
+      let b = 0.1067 + x * (12.5833 - x * (78.4357 - x * (187.355 - x * (214.218 - x * 92.518))));
+      return [Math.round(Math.max(0, Math.min(1, r)) * 255), Math.round(Math.max(0, Math.min(1, g)) * 255), Math.round(Math.max(0, Math.min(1, b)) * 255)];
+    }
+
+    function getColor(val) {
+      if (app.colormap === 'hot') return getHot(val);
+      if (app.colormap === 'turbo') return getTurbo(val);
+      return getJet(val);
+    }
+
+    // Realistic Brain MRI Synthesis
+    function createBrainMRI(presetKey) {
+      const w = 224, h = 224;
+      const mem = document.createElement('canvas');
+      mem.width = w; mem.height = h;
+      const m = mem.getContext('2d');
+
+      m.fillStyle = '#030a07';
+      m.fillRect(0, 0, w, h);
+
+      m.save();
+      m.beginPath();
+      m.ellipse(112, 114, 85, 96, 0, 0, Math.PI * 2);
+      m.fillStyle = '#11291f';
+      m.fill();
+      m.lineWidth = 3.5;
+      m.strokeStyle = '#346552';
+      m.stroke();
+
+      m.beginPath();
+      m.ellipse(112, 114, 80, 91, 0, 0, Math.PI * 2);
+      m.fillStyle = '#1c4233';
+      m.fill();
+
+      m.strokeStyle = '#0f291d';
+      m.lineWidth = 1.6;
+      for (let i = 0; i < 20; i++) {
+        let a = (i / 20) * Math.PI * 2;
+        let r1 = 40 + Math.sin(i * 3.5) * 12;
+        let r2 = 76;
+        m.beginPath();
+        m.moveTo(112 + Math.cos(a) * r1, 114 + Math.sin(a) * r1);
+        m.quadraticCurveTo(112 + Math.cos(a + 0.2) * 55, 114 + Math.sin(a + 0.2) * 55, 112 + Math.cos(a) * r2, 114 + Math.sin(a) * r2);
+        m.stroke();
+      }
+
+      m.beginPath();
+      m.moveTo(112, 28);
+      m.lineTo(112, 200);
+      m.strokeStyle = '#0a1f16';
+      m.lineWidth = 2.2;
+      m.stroke();
+
+      m.fillStyle = '#061710';
+      m.beginPath();
+      m.moveTo(107, 95);
+      m.bezierCurveTo(94, 102, 94, 130, 107, 138);
+      m.bezierCurveTo(103, 125, 103, 108, 107, 95);
+      m.fill();
+
+      m.beginPath();
+      m.moveTo(117, 95);
+      m.bezierCurveTo(130, 102, 130, 130, 117, 138);
+      m.bezierCurveTo(121, 125, 121, 108, 117, 95);
+      m.fill();
+
+      const p = PRESETS[presetKey];
+      if (p && p.isTumor && p.radius > 0) {
+        let cx = p.centroid.x, cy = p.centroid.y, r = p.radius;
+
+        let halo = m.createRadialGradient(cx, cy, r * 0.7, cx, cy, r * 1.6);
+        halo.addColorStop(0, 'rgba(16, 60, 42, 0.9)');
+        halo.addColorStop(1, 'rgba(28, 66, 51, 0)');
+        m.fillStyle = halo;
+        m.beginPath();
+        m.arc(cx, cy, r * 1.6, 0, Math.PI * 2);
+        m.fill();
+
+        let core = m.createRadialGradient(cx - r * 0.2, cy - r * 0.2, 2, cx, cy, r);
+        core.addColorStop(0, '#ffffff');
+        core.addColorStop(0.5, '#e2e8f0');
+        core.addColorStop(0.85, '#a7f3d0');
+        core.addColorStop(1, '#34d399');
+        m.fillStyle = core;
+
+        m.beginPath();
+        for (let a = 0; a < Math.PI * 2; a += 0.3) {
+          let jitter = Math.sin(a * 4 + 2) * 2.5 + Math.cos(a * 2) * 1.8;
+          let rad = r + jitter;
+          let px = cx + Math.cos(a) * rad;
+          let py = cy + Math.sin(a) * rad;
+          if (a === 0) m.moveTo(px, py); else m.lineTo(px, py);
+        }
+        m.closePath();
+        m.fill();
+      }
+
+      m.restore();
+      return m.getImageData(0, 0, w, h);
+    }
+
+    function calculateGradCAM(isTumor, centroid, radius, threshold) {
+      const w = 224, h = 224;
+      const mat = new Float32Array(w * h);
+
+      if (isTumor) {
+        const cx = centroid.x, cy = centroid.y;
+        const sigma = radius * 1.15;
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const idx = y * w + x;
+            const distSq = (x - cx) ** 2 + (y - cy) ** 2;
+            let val = Math.exp(-distSq / (2 * sigma * sigma));
+            if (val < threshold) val = 0;
+            else val = (val - threshold) / (1 - threshold);
+            mat[idx] = Math.max(0, Math.min(1, val));
+          }
+        }
+      } else {
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const idx = y * w + x;
+            let dx = (x - 112) / 80;
+            let dy = (y - 114) / 90;
+            if ((dx * dx + dy * dy) < 1.0) {
+              let val = 0.10 * Math.abs(Math.sin(x * 0.06 + y * 0.06));
+              mat[idx] = val < threshold ? 0 : val;
+            } else mat[idx] = 0;
+          }
+        }
+      }
+      return mat;
+    }
+
+    function renderDisplay() {
+      if (!app.rawImageData) return;
+      const w = 224, h = 224;
+
+      ctxOrig.putImageData(app.rawImageData, 0, 0);
+
+      const heatData = ctxHeat.createImageData(w, h);
+      const overData = ctxOver.createImageData(w, h);
+      const mriPx = app.rawImageData.data;
+      const alpha = app.alpha;
+      const beta = 1.0 - alpha;
+
+      for (let i = 0; i < w * h; i++) {
+        const val = app.camMatrix[i];
+        const [r, g, b] = getColor(val);
+        const p = i * 4;
+
+        heatData.data[p] = r;
+        heatData.data[p + 1] = g;
+        heatData.data[p + 2] = b;
+        heatData.data[p + 3] = val > 0 ? 255 : 0;
+
+        const mriR = mriPx[p], mriG = mriPx[p + 1], mriB = mriPx[p + 2];
+        if (val > 0) {
+          overData.data[p] = Math.round(beta * mriR + alpha * r);
+          overData.data[p + 1] = Math.round(beta * mriG + alpha * g);
+          overData.data[p + 2] = Math.round(beta * mriB + alpha * b);
+          overData.data[p + 3] = 255;
+        } else {
+          overData.data[p] = mriR;
+          overData.data[p + 1] = mriG;
+          overData.data[p + 2] = mriB;
+          overData.data[p + 3] = 255;
+        }
+      }
+
+      ctxHeat.putImageData(heatData, 0, 0);
+      ctxOver.putImageData(overData, 0, 0);
+
+      if (app.showRoi && app.isTumor) {
+        ctxOver.save();
+        const radius = app.radius || 24;
+        const box = radius * 2.2;
+        const bx = app.centroid.x - box / 2;
+        const by = app.centroid.y - box / 2;
+
+        ctxOver.strokeStyle = '#34d399';
+        ctxOver.lineWidth = 1.5;
+        ctxOver.strokeRect(bx, by, box, box);
+
+        ctxOver.fillStyle = '#059669';
+        ctxOver.fillRect(bx, Math.max(0, by - 13), 75, 12);
+        ctxOver.font = '8px monospace';
+        ctxOver.fillStyle = '#ffffff';
+        ctxOver.fillText('ROI: MASS FOCUS', bx + 3, Math.max(9, by - 4));
+        ctxOver.restore();
+      }
+      const mriPct = Math.round((1 - app.alpha) * 100);
+      const mapPct = Math.round(app.alpha * 100);
+      document.getElementById('dicom-blend-tag').innerHTML = `FUSION BLEND<br>${mriPct}% MRI / ${mapPct}% MAP`;
+      document.getElementById('stat-thresh-note').innerText = `Thresholded > ${app.threshold.toFixed(2)}`;
+      document.getElementById('lbl-cmap-tag').innerText = `COLORMAP_${app.colormap.toUpperCase()}`;
+    }
+
+    function updateUI() {
+      const banner = document.getElementById('diagnostic-banner');
+      const iconBox = document.getElementById('status-icon-box');
+      const badge = document.getElementById('diagnostic-badge');
+      const title = document.getElementById('diagnostic-title');
+      const desc = document.getElementById('diagnostic-desc');
+      const conf = document.getElementById('diagnostic-conf');
+      const locTag = document.getElementById('diagnostic-location');
+      const modeSuffix = (app.engineMode === 'vgg16_gradcam') ? '' : ' (Demo Simulation)';
+
+      if (app.isTumor) {
+        banner.className = 'rounded-xl p-4 border bg-red-950/40 border-red-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4';
+        iconBox.className = 'w-11 h-11 rounded-lg bg-red-900/60 border border-red-600 flex items-center justify-center shrink-0';
+        iconBox.innerHTML = '<svg class="w-6 h-6 text-red-300" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>';
+        badge.className = 'px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider bg-red-900 text-red-100 border border-red-600 font-mono';
+        badge.innerText = 'TUMOR DETECTED';
+        title.innerText = `Suspicious Mass Region Identified${modeSuffix}`;
+        desc.innerText = `Focal contrast enhancement localized in ${app.location}.`;
+        conf.className = 'text-2xl font-bold font-mono text-red-400';
+      } else {
+        banner.className = 'rounded-xl p-4 border bg-emerald-950/40 border-emerald-600/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4';
+        iconBox.className = 'w-11 h-11 rounded-lg bg-emerald-900/60 border border-emerald-500 flex items-center justify-center shrink-0';
+        iconBox.innerHTML = '<svg class="w-6 h-6 text-emerald-300" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>';
+        badge.className = 'px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider bg-emerald-900 text-emerald-100 border border-emerald-500 font-mono';
+        badge.innerText = 'NO TUMOR DETECTED';
+        title.innerText = `No Focal Mass Detected${modeSuffix}`;
+        desc.innerText = 'No focal enhancing lesion or significant asymmetry detected.';
+        conf.className = 'text-2xl font-bold font-mono text-emerald-400';
+      }
+
+      const hemisphere = app.isTumor ? (app.centroid.x < 104 ? 'Left' : (app.centroid.x > 120 ? 'Right' : 'Midline')) : 'Bilateral';
+      conf.innerText = `${Number(app.confidence).toFixed(1)}%`;
+      locTag.innerText = app.location;
+      document.getElementById('stat-region').innerText = app.location;
+      document.getElementById('stat-hemisphere').innerText = `Hemisphere: ${hemisphere}`;
+      document.getElementById('stat-centroid').innerText = app.isTumor ? `X: ${app.centroid.x}, Y: ${app.centroid.y}` : 'N/A';
+      document.getElementById('stat-area').innerText = app.isTumor ? `${Number(app.areaPercent).toFixed(1)}% of Cranium` : '0.0% (Normal)';
+      document.getElementById('stat-latency').innerText = `${app.latency} ms`;
+      coordTag.innerText = `FOCUS: X:${app.centroid.x} Y:${app.centroid.y}`;
+    }
+
+    function loadScan(scanKey) {
+      const p = PRESETS[scanKey];
+      if (!p) return;
+
+      app.currentScan = scanKey;
+      app.uploadedFile = null;
+      app.engineMode = 'browser_demo';
+      app.isTumor = p.isTumor;
+      app.confidence = p.confidence;
+      app.location = p.location;
+      app.centroid = p.centroid;
+      app.radius = p.radius;
+      app.areaPercent = p.areaPercent;
+      app.latency = p.latency;
+
+      app.rawImageData = createBrainMRI(scanKey);
+      app.rawCamMatrix = null;
+      app.camMatrix = calculateGradCAM(p.isTumor, p.centroid, p.radius, app.threshold);
+
+      renderDisplay();
+      updateUI();
+
+      document.querySelectorAll('.scan-preset-btn').forEach(btn => {
+        if (btn.dataset.scan === scanKey) {
+          btn.classList.add('border-emerald-500/80', 'bg-[#0e3324]');
+        } else {
+          btn.classList.remove('border-emerald-500/80', 'bg-[#0e3324]');
+        }
+      });
+    }
+
+    // Touch & Mouse Inspector
+    function inspect(cx, cy) {
+      const rect = canvasOver.getBoundingClientRect();
+      const sx = 224 / rect.width, sy = 224 / rect.height;
+      const x = Math.floor((cx - rect.left) * sx);
+      const y = Math.floor((cy - rect.top) * sy);
+
+      if (x >= 0 && x < 224 && y >= 0 && y < 224 && app.camMatrix) {
+        crosshair.style.left = `${(x / 224) * 100}%`;
+        crosshair.style.top = `${(y / 224) * 100}%`;
+        crosshair.classList.remove('hidden');
+        coordTag.innerText = `X:${x} Y:${y} SALIENCE:${(app.camMatrix[y * 224 + x] * 100).toFixed(0)}%`;
+      }
+    }
+
+    canvasOver.addEventListener('mousemove', (e) => inspect(e.clientX, e.clientY));
+    canvasOver.addEventListener('mouseleave', () => {
+      crosshair.classList.add('hidden');
+      coordTag.innerText = `FOCUS: X:${app.centroid.x} Y:${app.centroid.y}`;
+    });
+
+    canvasOver.addEventListener('touchmove', (e) => {
+      if (e.touches && e.touches[0]) {
+        e.preventDefault();
+        inspect(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: false });
+    canvasOver.addEventListener('touchend', () => crosshair.classList.add('hidden'));
+
+    // Upload Handler
+    const dropZone = document.getElementById('drop-zone');
+    const fileInput = document.getElementById('file-input');
+
+    function drawDataUrlToCanvas(ctx, dataUrl) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          ctx.clearRect(0, 0, 224, 224);
+          ctx.drawImage(img, 0, 0, 224, 224);
+          resolve();
+        };
+        img.src = dataUrl;
+      });
+    }
+
+    async function analyzeWithBackend(file) {
+      const formData = new FormData();
+      formData.append('file', file);
+      const url = `/api/predict?threshold=${app.threshold.toFixed(2)}&alpha=${app.alpha.toFixed(2)}&colormap=${app.colormap}`;
+      const res = await fetch(url, { method: 'POST', body: formData });
+      if (!res.ok) throw new Error(`API HTTP ${res.status}`);
+      const payload = await res.json();
+      if (payload.status !== 'success') throw new Error(payload.message || 'Prediction failed');
+
+      const r = payload.results;
+      app.backendAvailable = true;
+      app.modelLoaded = Boolean(payload.model_loaded);
+      app.engineMode = payload.mode || (app.modelLoaded ? 'vgg16_gradcam' : 'heuristic_demo');
+      app.isTumor = Boolean(r.is_tumor);
+      app.confidence = Number(r.confidence_percentage);
+      app.location = r.localization;
+      app.latency = r.latency_ms;
+      app.centroid = r.focus ? { x: r.focus.centroid[0], y: r.focus.centroid[1] } : { x: 112, y: 112 };
+      app.areaPercent = r.focus ? Number(r.focus.area_percent) : 0.0;
+      app.radius = r.focus ? Math.max(16, Math.round(Math.max(r.focus.bounding_box[2], r.focus.bounding_box[3]) / 2.2)) : 24;
+
+      await drawDataUrlToCanvas(ctxOrig, r.original_image_base64);
+      await drawDataUrlToCanvas(ctxHeat, r.heatmap_base64);
+      await drawDataUrlToCanvas(ctxOver, r.overlay_base64);
+
+      app.rawImageData = ctxOrig.getImageData(0, 0, 224, 224);
+      if (r.heatmap_gray_base64) {
+        const tmp = document.createElement('canvas');
+        tmp.width = 224; tmp.height = 224;
+        const tctx = tmp.getContext('2d');
+        await drawDataUrlToCanvas(tctx, r.heatmap_gray_base64);
+        const px = tctx.getImageData(0, 0, 224, 224).data;
+        const raw = new Float32Array(224 * 224);
+        for (let i = 0; i < raw.length; i++) raw[i] = px[i * 4] / 255.0;
+        app.rawCamMatrix = raw;
+        app.camMatrix = applyThresholdToMatrix(raw, app.threshold);
+      } else {
+        app.rawCamMatrix = null;
+        app.camMatrix = calculateGradCAM(app.isTumor, app.centroid, app.radius, app.threshold);
+      }
+
+      if (app.showRoi && app.isTumor) {
+        renderDisplay();
+      } else {
+        const mriPct = Math.round((1 - app.alpha) * 100);
+        const mapPct = Math.round(app.alpha * 100);
+        document.getElementById('dicom-blend-tag').innerHTML = `FUSION BLEND<br>${mriPct}% MRI / ${mapPct}% MAP`;
+        document.getElementById('stat-thresh-note').innerText = `Thresholded > ${app.threshold.toFixed(2)}`;
+        document.getElementById('lbl-cmap-tag').innerText = `COLORMAP_${app.colormap.toUpperCase()}`;
+      }
+      updateEngineBadge();
+      updateUI();
+    }
+
+    function analyzeLocally(file) {
+      const t0 = performance.now();
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const mem = document.createElement('canvas');
+          mem.width = 224; mem.height = 224;
+          const m = mem.getContext('2d');
+          m.drawImage(img, 0, 0, 224, 224);
+          app.rawImageData = m.getImageData(0, 0, 224, 224);
+
+          let maxVal = 0, px = 112, py = 112, left = 0, right = 0, leftCount = 0, rightCount = 0;
+          const d = app.rawImageData.data;
+          for (let y = 30; y < 194; y++) {
+            for (let x = 30; x < 194; x++) {
+              const idx = (y * 224 + x) * 4;
+              const gray = 0.3 * d[idx] + 0.59 * d[idx + 1] + 0.11 * d[idx + 2];
+              if (x < 112) { left += gray; leftCount++; } else { right += gray; rightCount++; }
+              if (gray > maxVal) { maxVal = gray; px = x; py = y; }
+            }
+          }
+          const leftMean = leftCount ? left / leftCount : 0;
+          const rightMean = rightCount ? right / rightCount : 0;
+          const asym = Math.abs(leftMean - rightMean) / (Math.max(leftMean, rightMean) + 1);
+          const isTumor = (maxVal > 175 && asym > 0.08);
+          const score = Math.min(99.2, Math.max(55.0, isTumor ? (60 + Math.min(39, asym * 220 + (maxVal - 175) * 0.25)) : (70 + Math.max(0, (1 - asym * 6) * 26))));
+
+          app.engineMode = 'browser_demo';
+          app.isTumor = isTumor;
+          app.confidence = Number(score.toFixed(1));
+          app.centroid = { x: px, y: py };
+          app.radius = 24;
+          app.areaPercent = isTumor ? Number(((24 * 24 * Math.PI) / (85 * 95 * Math.PI) * 100).toFixed(1)) : 0.0;
+          app.location = isTumor ? `${px < 112 ? 'Left' : 'Right'} ${py < 100 ? 'Frontal Lobe' : (py > 150 ? 'Occipital Lobe' : 'Parieto-Temporal Region')}` : 'Normal Symmetrical Parenchyma';
+          app.latency = Number((performance.now() - t0).toFixed(1));
+
+          app.rawCamMatrix = null;
+          app.camMatrix = calculateGradCAM(isTumor, app.centroid, app.radius, app.threshold);
+          renderDisplay();
+          updateUI();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function handleFile(file) {
+      if (!file || !file.type.startsWith('image/')) return;
+      app.currentScan = 'upload';
+      app.uploadedFile = file;
+      document.querySelectorAll('.scan-preset-btn').forEach(b => b.classList.remove('border-emerald-500/80', 'bg-[#0e3324]'));
+
+      if (app.backendAvailable) {
+        try {
+          document.getElementById('diagnostic-title').innerText = 'Analyzing uploaded MRI scan...';
+          await analyzeWithBackend(file);
+          return;
+        } catch (err) {
+          console.warn('Backend prediction unavailable, falling back to demo mode:', err);
+          app.backendAvailable = false;
+          updateEngineBadge();
+        }
+      }
+      analyzeLocally(file);
+    }
+
+    dropZone.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => { if (e.target.files[0]) handleFile(e.target.files[0]); });
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('border-emerald-400'); });
+    dropZone.addEventListener('dragleave', (e) => { e.preventDefault(); dropZone.classList.remove('border-emerald-400'); });
+    dropZone.addEventListener('drop', (e) => { e.preventDefault(); dropZone.classList.remove('border-emerald-400'); if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); });
+
+    // Controls
+    sliderAlpha.addEventListener('input', (e) => {
+      app.alpha = parseInt(e.target.value) / 100.0;
+      lblAlpha.innerText = `${e.target.value}%`;
+      renderDisplay();
+    });
+
+    function applyThresholdToMatrix(raw, threshold) {
+      const out = new Float32Array(raw.length);
+      const denom = Math.max(0.05, 1.0 - threshold);
+      for (let i = 0; i < raw.length; i++) {
+        const v = raw[i];
+        out[i] = v < threshold ? 0 : Math.min(1, (v - threshold) / denom);
+      }
+      return out;
+    }
+
+    sliderThresh.addEventListener('input', (e) => {
+      app.threshold = parseInt(e.target.value) / 100.0;
+      lblThresh.innerText = app.threshold.toFixed(2);
+      if (app.rawCamMatrix) {
+        app.camMatrix = applyThresholdToMatrix(app.rawCamMatrix, app.threshold);
+      } else {
+        app.camMatrix = calculateGradCAM(app.isTumor, app.centroid, app.radius || 24, app.threshold);
+      }
+      renderDisplay();
+    });
+
+    document.querySelectorAll('.cmap-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.cmap-btn').forEach(b => b.className = 'cmap-btn py-1 rounded border bg-[#082017] border-emerald-900 text-emerald-400 hover:text-white');
+        btn.className = 'cmap-btn py-1 rounded border bg-emerald-950 border-emerald-500 text-emerald-200 font-bold';
+        app.colormap = btn.dataset.cmap;
+        renderDisplay();
+      });
+    });
+
+    document.getElementById('btn-toggle-roi').addEventListener('click', () => {
+      app.showRoi = !app.showRoi;
+      document.getElementById('btn-toggle-roi').innerText = app.showRoi ? 'Hide ROI Box' : 'Show ROI Box';
+      renderDisplay();
+    });
+
+    document.querySelectorAll('.scan-preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => loadScan(btn.dataset.scan));
+    });
+
+    // Report Modal
+    const reportModal = document.getElementById('report-modal');
+    document.getElementById('btn-open-report').addEventListener('click', () => {
+      document.getElementById('rep-patient-name').innerText = patientData.name.toUpperCase();
+      document.getElementById('rep-patient-meta').innerText = `${patientData.age}Y • ${patientData.gender}`;
+      document.getElementById('rep-id-badge').innerText = `REF: ${patientData.id}`;
+      document.getElementById('rep-physician').innerText = patientData.doctor;
+      document.getElementById('rep-conf-val').innerText = `${Number(app.confidence).toFixed(1)}%`;
+      document.getElementById('rep-date').innerText = new Date().toISOString().replace('T', ' ').substring(0, 16);
+
+      const rCard = document.getElementById('rep-impression-card');
+      const rBadge = document.getElementById('rep-badge');
+      const rText = document.getElementById('rep-impression-text');
+      const rSub = document.getElementById('rep-subtext');
+
+      if (app.isTumor) {
+        rCard.className = 'p-3.5 rounded-lg border bg-red-950/40 border-red-800 flex items-center justify-between';
+        rBadge.className = 'text-[10px] font-bold font-mono px-2 py-0.5 rounded bg-red-900 text-red-100 uppercase';
+        rBadge.innerText = 'FINDING: POSITIVE FOR MASS LESION';
+        rText.innerText = `Suspicious Enhancing Mass in ${app.location}`;
+        rSub.innerText = app.engineMode === 'vgg16_gradcam'
+          ? 'Localized activation generated by VGG16 Grad-CAM (block5_conv3).'
+          : 'Simulated Grad-CAM demo output — not generated by a trained neural network.';
+        document.getElementById('rep-findings-text').innerHTML = `
+          &bull; Region localized in ${escapeHtml(app.location)} with centroid focus (${app.centroid.x}, ${app.centroid.y}).<br>
+          &bull; Estimated intracranial cavity area involvement: ${Number(app.areaPercent).toFixed(1)}%.<br>
+          &bull; Score: ${Number(app.confidence).toFixed(1)}% (${app.engineMode === 'vgg16_gradcam' ? 'Live VGG16 Model' : 'Demo Simulation'}).
+        `;
+      } else {
+        rCard.className = 'p-3.5 rounded-lg border bg-emerald-950/40 border-emerald-700 flex items-center justify-between';
+        rBadge.className = 'text-[10px] font-bold font-mono px-2 py-0.5 rounded bg-emerald-900 text-emerald-100 uppercase';
+        rBadge.innerText = 'FINDING: NO MASS IDENTIFIED';
+        rText.innerText = 'Normal Brain MRI Examination';
+        rSub.innerText = app.engineMode === 'vgg16_gradcam'
+          ? 'No focal mass activation detected by VGG16 Grad-CAM.'
+          : 'Simulated demo output — not generated by a trained neural network.';
+        document.getElementById('rep-findings-text').innerHTML = `
+          &bull; Preserved symmetrical intensity pattern.<br>
+          &bull; No focal activation cluster above detection cutoff.<br>
+          &bull; Score: ${Number(app.confidence).toFixed(1)}% (${app.engineMode === 'vgg16_gradcam' ? 'Live VGG16 Model' : 'Demo Simulation'}).
+        `;
+      }
+
+      document.getElementById('canvas-rep-orig').getContext('2d').drawImage(canvasOrig, 0, 0, 160, 160);
+      document.getElementById('canvas-rep-heat').getContext('2d').drawImage(canvasHeat, 0, 0, 160, 160);
+      document.getElementById('canvas-rep-over').getContext('2d').drawImage(canvasOver, 0, 0, 160, 160);
+      reportModal.classList.remove('hidden');
+    });
+
+    document.getElementById('btn-close-modal').addEventListener('click', () => reportModal.classList.add('hidden'));
+    document.getElementById('btn-print-report').addEventListener('click', () => window.print());
+    window.addEventListener('click', (e) => { if (e.target === reportModal) reportModal.classList.add('hidden'); });
+  </script>
+</body>
+</html>
